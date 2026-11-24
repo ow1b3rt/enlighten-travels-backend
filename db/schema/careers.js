@@ -12,7 +12,10 @@ export const Statusenum = t.pgEnum("career_status", [
 ]);
 
 export const applicationTypeEnum = t.pgEnum("application_type", [
-  "Full-Time", "Part-Time", "Internship", "Contract",
+  "Full-Time",
+  "Part-Time",
+  "Internship",
+  "Contract",
 ]);
 
 export const careers = t.pgTable("careers", {
@@ -22,8 +25,14 @@ export const careers = t.pgTable("careers", {
   full_name: t.varchar("full_name", { length: 255 }).notNull(),
   email: t.varchar("email", { length: 255 }).notNull(),
   phone: t.varchar("phone", { length: 15 }).notNull(),
-  job_id: t.uuid("job_id").notNull().references(() => jobs.id),
-  resume: t.uuid("resume").notNull().references(() => media.id),
+  job_id: t
+    .uuid("job_id")
+    .notNull()
+    .references(() => jobs.id),
+  resume: t
+    .uuid("resume")
+    .notNull()
+    .references(() => media.id),
   description: t.text("description").notNull(),
   portfolio: t.varchar("portfolio", { length: 255 }),
   status: Statusenum("status").notNull().default("pending"),
@@ -55,7 +64,8 @@ export const jobs = t.pgTable("jobs", {
     )
     .unique(),
   description: t.text("description").notNull(),
-  salary: t.varchar("salary", { length: 255 }).notNull(),
+  card_description: t.text("card_description"),
+  salary: t.varchar("salary", { length: 255 }),
   experience: t.varchar("experience", { length: 255 }),
   content: t.uuid("content").references(() => media.id),
   workingHours: t.varchar("workingHours", { length: 255 }),
