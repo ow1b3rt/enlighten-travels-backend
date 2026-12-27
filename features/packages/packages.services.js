@@ -138,56 +138,86 @@ export async function updatePackageDestinationsService(req, data, tx) {
 
   const existing = await tx
     .select({
+      id: packageDestinations.id,
       destinationId: packageDestinations.destinationId,
       order: packageDestinations.destinationOrder,
     })
     .from(packageDestinations)
-    .where(eq(packageDestinations.packageId, req.params.id));
+    .where(eq(packageDestinations.packageId, req.params.id))
+    .orderBy(packageDestinations.destinationOrder, packageDestinations.id);
 
-  const { remove, add, update } = diffIds(existing, data.destinations, {
-    getId: (item) => item.destinationId,
-    isEqual: (oldItem, newItem) => (newItem.order ?? 0) === oldItem.order,
-  });
+  // Reconcile by row occurrence so the same destinationId can appear multiple
+  // times while removing/reordering one occurrence doesn't delete the others.
+  const byDestination = new Map();
+  for (const row of existing) {
+    if (!byDestination.has(row.destinationId)) {
+      byDestination.set(row.destinationId, []);
+    }
+    byDestination.get(row.destinationId).push(row);
+  }
 
-  for (const item of remove) {
+  const unused = new Set(existing.map((row) => row.id));
+  const toAdd = [];
+  const toUpdate = [];
+
+  for (const [index, item] of data.destinations.entries()) {
+    const order = item.order ?? index;
+    const candidates = byDestination.get(item.destinationId) ?? [];
+    const match =
+      candidates.find((row) => unused.has(row.id) && row.order === order) ??
+      candidates.find((row) => unused.has(row.id));
+
+    if (match) {
+      unused.delete(match.id);
+      if (match.order !== order) {
+        toUpdate.push({ id: match.id, order });
+      }
+    } else {
+      toAdd.push({ destinationId: item.destinationId, order });
+    }
+  }
+
+  const toRemove = existing.filter((row) => unused.has(row.id));
+
+  for (const item of toRemove) {
     await tx
       .delete(packageDestinations)
       .where(
         and(
           eq(packageDestinations.packageId, req.params.id),
-          eq(packageDestinations.destinationId, item.destinationId),
+          eq(packageDestinations.id, item.id),
         ),
       );
   }
 
-  for (const item of add) {
+  for (const item of toAdd) {
     await s.commonCreateService(
       packageDestinations,
       {
         packageId: req.params.id,
         destinationId: item.destinationId,
-        destinationOrder: item.order ?? 0,
+        destinationOrder: item.order,
       },
       tx,
     );
   }
 
-  for (const item of update) {
+  for (const item of toUpdate) {
     await tx
       .update(packageDestinations)
-      .set({ destinationOrder: item.order ?? 0 })
+      .set({ destinationOrder: item.order })
       .where(
         and(
           eq(packageDestinations.packageId, req.params.id),
-          eq(packageDestinations.destinationId, item.destinationId),
+          eq(packageDestinations.id, item.id),
         ),
       );
   }
 
   return {
-    remove: remove.map((item) => item.destinationId),
-    add: add.map((item) => item.destinationId),
-    updated: update.map((item) => item.destinationId),
+    remove: toRemove.map((item) => item.destinationId),
+    add: toAdd.map((item) => item.destinationId),
+    updated: toUpdate.map((item) => item.destinationId),
   };
 }
 

@@ -27,7 +27,7 @@ export function buildPackagesSource() {
     .select({
       packageId: packageDestinations.packageId,
       location:
-        sql`string_agg(${destinations.name}, ', ' order by ${packageDestinations.destinationOrder})`.as(
+        sql`string_agg(${destinations.name}, ', ' order by ${packageDestinations.destinationOrder}, ${packageDestinations.id})`.as(
           "location",
         ),
     })

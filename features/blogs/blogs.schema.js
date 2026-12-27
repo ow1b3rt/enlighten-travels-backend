@@ -7,18 +7,17 @@ export const createBlogSchema = z.object({
     .min(1, "Title is required")
     .max(255, "Title cannot exceed 255 characters"),
 
-  content: z
-    .string()
-    .default(""),
+  content: z.string().default(""),
 
-  thumbnail: z
-    .uuid("Invalid thumbnail ID")
+  thumbnail: z.uuid("Invalid thumbnail ID").nullable().optional(),
+
+  publishedAt: z.iso
+    .datetime()
+    .transform((value) => new Date(value))
     .nullable()
     .optional(),
 
-  status: z
-    .enum(["draft", "published"])
-    .default("draft"),
+  status: z.enum(["draft", "published"]).default("draft"),
 
   metaTitle: z
     .string()
@@ -54,32 +53,20 @@ export const createBlogSchema = z.object({
     .nullable()
     .optional(),
 
-  schema: z
-    .string()
-    .nullable()
-    .optional(),
+  schema: z.string().nullable().optional(),
 
-  redirectUrl: z
-    .url("Invalid redirect URL")
-    .nullable()
-    .optional(),
+  redirectUrl: z.url("Invalid redirect URL").nullable().optional(),
 });
-
 
 export const updateBlogSchema = createBlogSchema
   .partial()
-  .refine(
-    (data) => Object.keys(data).length > 0,
-    {
-      message: "At least one field is required",
-    }
-  );
-
+  .refine((data) => Object.keys(data).length > 0, {
+    message: "At least one field is required",
+  });
 
 export const blogIdSchema = z.object({
   id: z.uuid("Invalid blog ID"),
 });
-
 
 export const blogSlugSchema = z.object({
   slug: z
@@ -89,42 +76,18 @@ export const blogSlugSchema = z.object({
     .max(255, "Slug cannot exceed 255 characters"),
 });
 
-
 export const getBlogsQuerySchema = z.object({
-  page: z.coerce
-    .number()
-    .int()
-    .min(1)
-    .default(1),
+  page: z.coerce.number().int().min(1).default(1),
 
-  limit: z.coerce
-    .number()
-    .int()
-    .min(1)
-    .max(100)
-    .default(10),
+  limit: z.coerce.number().int().min(1).max(100).default(10),
 
-  search: z
-    .string()
-    .trim()
-    .min(1)
-    .max(100)
-    .optional(),
+  search: z.string().trim().min(1).max(100).optional(),
 
-  status: z
-    .enum(["draft", "published"])
-    .optional(),
+  status: z.enum(["draft", "published"]).optional(),
 
   sortBy: z
-    .enum([
-      "createdAt",
-      "publishedAt",
-      "viewCount",
-      "title",
-    ])
+    .enum(["createdAt", "publishedAt", "viewCount", "title"])
     .default("createdAt"),
 
-  order: z
-    .enum(["asc", "desc"])
-    .default("desc"),
+  order: z.enum(["asc", "desc"]).default("desc"),
 });

@@ -23,8 +23,4 @@ export const packageDestinations = t.pgTable("package_destinations", {
 
     destinationOrder: t.integer("destination_order").notNull(),
   },
-
-  (table) => ({
-    uniquePackageDestination: t.unique("unique_package_destination").on(table.destinationId, table.packageId),
-  }),
 )

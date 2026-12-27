@@ -127,13 +127,18 @@ export async function getSinglePackageController(req, res) {
 
   const destinationRows = await db
     .select({
+      id: packageDestinations.id,
       destinationId: packageDestinations.destinationId,
       order: packageDestinations.destinationOrder,
-      destinationName: packageDestinations,
+      destinationName: destinations.name,
     })
     .from(packageDestinations)
+    .innerJoin(
+      destinations,
+      eq(destinations.id, packageDestinations.destinationId),
+    )
     .where(eq(packageDestinations.packageId, req.params.id))
-    .orderBy(packageDestinations.destinationOrder);
+    .orderBy(packageDestinations.destinationOrder, packageDestinations.id);
 
   const dayRows = await db
     .select({
@@ -180,7 +185,7 @@ export async function getSinglePackageBySlugController(req, res) {
       eq(destinations.id, packageDestinations.destinationId),
     )
     .where(eq(packageDestinations.packageId, pkg.id))
-    .orderBy(packageDestinations.destinationOrder);
+    .orderBy(packageDestinations.destinationOrder, packageDestinations.id);
 
   const dayRows = await db
     .select({
